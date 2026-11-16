@@ -34,7 +34,7 @@ def log(event, **fields):
     print(encode({"event_time_utc": utc(), "event": event, **fields}), flush=True)
 
 
-def validate(config):
+def validate_common(config):
     for name in ("site_id", "gateway_id", "device_id"):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", str(config.get(name, ""))):
             raise ValueError("Invalid identity")
@@ -48,6 +48,15 @@ def validate(config):
         raise ValueError("Password file must be absolute")
     if type(config["interval_seconds"]) is not int or not 10 <= config["interval_seconds"] <= 86400:
         raise ValueError("Invalid interval")
+    q = config.get("queue", {"max_age_days": 7, "max_rows": 100000})
+    if type(q["max_rows"]) is not int or not 1 <= q["max_rows"] <= 100000 or type(q["max_age_days"]) is not int or not 1 <= q["max_age_days"] <= 7:
+        raise ValueError("Invalid queue bounds")
+    config["queue"] = q
+    return config
+
+
+def validate(config):
+    validate_common(config)
     sensors = config["sensors"]
     if not isinstance(sensors, list) or not 0 <= len(sensors) <= 64:
         raise ValueError("Select at most 64 sysfs channels")
@@ -87,10 +96,6 @@ def validate(config):
         gpu["max_age_seconds"] = age
     if not sensors and "gpu" not in config:
         raise ValueError("An empty sysfs selection requires a valid GPU configuration")
-    q = config.get("queue", {"max_age_days": 7, "max_rows": 100000})
-    if type(q["max_rows"]) is not int or not 1 <= q["max_rows"] <= 100000 or type(q["max_age_days"]) is not int or not 1 <= q["max_age_days"] <= 7:
-        raise ValueError("Invalid queue bounds")
-    config["queue"] = q
     return config
 
 
@@ -409,7 +414,8 @@ class Transport:
         self.client.loop_stop()
 
 
-def run(config, data_dir):
+def run(config, data_dir, collector=None):
+    collector = collect_all_samples if collector is None else collector
     data_dir.mkdir(parents=True, exist_ok=True)
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -456,7 +462,7 @@ def run(config, data_dir):
     next_sample = time.monotonic()
     try:
         while not stop.is_set():
-            sample, smart_sample, state, smart_batch, gpu_sample, gpu_batch = collect_all_samples(config)
+            sample, smart_sample, state, smart_batch, gpu_sample, gpu_batch = collector(config)
             metrics, missing = sample["metrics"], sample["source"]["missing_metrics"]
             box.save(sample if metrics else None, state, smart_sample=smart_sample, smart_batch=smart_batch,
                      gpu_sample=gpu_sample, gpu_batch=gpu_batch)

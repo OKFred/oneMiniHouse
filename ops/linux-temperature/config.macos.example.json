@@ -1,0 +1,14 @@
+{
+  "site_id": "example-home",
+  "gateway_id": "example-mac",
+  "device_id": "temperature-example-mac",
+  "interval_seconds": 60,
+  "macmon_path": "/opt/homebrew/bin/macmon",
+  "mqtt": {
+    "url": "mqtts://broker.example.com:8883",
+    "client_id": "example-mac-temperature",
+    "username": "example-mac-publisher",
+    "password_file": "/Users/example/Library/Application Support/one-minihouse-temperature/mqtt_password"
+  },
+  "queue": {"max_age_days": 7, "max_rows": 100000}
+}

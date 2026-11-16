@@ -7,6 +7,7 @@
 | 采集部署与配置 | [网关](../gateway/README.md) |
 | 数据接收和持久化 | [入库](../ingestor/README.md) |
 | Linux 服务器本机 MQTT 温度上报 | [Linux 温度](linux-temperature/README.md) |
+| macOS 本机 MQTT 温度上报与系统自启 | [macOS 温度](linux-temperature/README.macos.md) |
 | sysfs 温度只读命令 | [主机温度](host-temperature/README.md) |
 | OpenWrt 主动 MQTT | [路由器温度](openwrt-temperature/README.md) |
 | SLS 健康日志 | [服务器健康](server-health/README.md) |
